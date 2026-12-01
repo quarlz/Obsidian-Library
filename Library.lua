@@ -8992,6 +8992,25 @@ do
             Parent = DisplayContainer,
         })
 
+        local DisplayColorSwatch = New("Frame", {
+            BackgroundColor3 = Color3.new(1, 1, 1),
+            BorderSizePixel = 0,
+            Position = UDim2.fromOffset(0, 4),
+            Size = UDim2.fromOffset(12, 12),
+            Visible = false,
+            ZIndex = 3,
+            Parent = DisplayContainer,
+        })
+        New("UICorner", {
+            CornerRadius = UDim.new(0, 3),
+            Parent = DisplayColorSwatch,
+        })
+        New("UIStroke", {
+            Color = "OutlineColor",
+            Transparency = 0.25,
+            Parent = DisplayColorSwatch,
+        })
+
         local DisplayButton = New("TextButton", {
             Active = not Dropdown.Disabled,
             BackgroundTransparency = 1,
@@ -9042,6 +9061,18 @@ do
                     Color = Library.Scheme.OutlineColor,
                 }):Play()
             end))
+        end
+
+        local GetDropdownColor = function(Value, RawValue)
+            if typeof(Value) == "Color3" then
+                return Value
+            end
+
+            if typeof(RawValue) == "Color3" then
+                return RawValue
+            end
+
+            return nil
         end
 
         local GetValueImage = function(Value, RawValue)
@@ -9137,7 +9168,7 @@ do
                 end
 
                 local Extra = 16
-                if Entry.ValueImage then
+                if Entry.ValueImage or Entry.Color then
                     Extra += 18
                 end
 
@@ -9180,6 +9211,7 @@ do
 
             local Str = ""
             local ValueImage = nil
+            local DisplayColor = nil
             local IsDictionary = not IsSequentialArray(Dropdown.Values)
             local FormatDisplayValue = Dropdown.FormatDisplayValue or Dropdown.FormatValue
 
@@ -9190,6 +9222,9 @@ do
                     if not IsDropdownDivider(RawValue) and Dropdown.Value[Value] then
                         if not ValueImage then
                             ValueImage = GetValueImage(Value, RawValue)
+                        end
+                        if not DisplayColor then
+                            DisplayColor = GetDropdownColor(Value, RawValue)
                         end
 
                         Str = Str
@@ -9206,6 +9241,7 @@ do
                 end
 
                 ValueImage = GetValueImage(Dropdown.Value, DisplayValue)
+                DisplayColor = GetDropdownColor(Dropdown.Value, DisplayValue)
                 Str = DisplayValue and tostring(DisplayValue) or ""
 
                 if Str ~= "" and FormatDisplayValue then
@@ -9223,8 +9259,14 @@ do
             DisplayImage = Library:ApplyIcon(DisplayImage, ValueImage)
             SetIconProperties(DisplayImage, { ImageTransparency = if ValueImage then 0 else 1 })
 
-            DisplayButton.Size = ValueImage and UDim2.new(1, -8, 0, 21) or UDim2.new(1, 0, 0, 21)
-            DisplayButton.Position = ValueImage and UDim2.fromOffset(14, 0) or UDim2.fromOffset(0, 0)
+            DisplayColorSwatch.Visible = DisplayColor ~= nil
+            if DisplayColor then
+                DisplayColorSwatch.BackgroundColor3 = DisplayColor
+            end
+
+            local HasVisual = ValueImage ~= nil or DisplayColor ~= nil
+            DisplayButton.Size = HasVisual and UDim2.new(1, -8, 0, 21) or UDim2.new(1, 0, 0, 21)
+            DisplayButton.Position = HasVisual and UDim2.fromOffset(14, 0) or UDim2.fromOffset(0, 0)
         end
 
         function Dropdown:OnChanged(Func)
@@ -9320,6 +9362,7 @@ do
                     FormattedValue = FormattedValue,
                     IsDisabled = IsDisabled,
                     ValueImage = GetValueImage(Value, RawValue),
+                    Color = GetDropdownColor(Value, RawValue),
                     MatchScore = MatchScore,
                     Order = Count + 1,
                 }
@@ -9431,12 +9474,20 @@ do
                     continue
                 end
 
-                if Entry.ValueImage then
+                if Entry.Color then
+                    Row.ColorSwatch.BackgroundColor3 = Entry.Color
+                    Row.ColorSwatch.Visible = true
+                    Row.Image.Visible = false
+                    Row.Button.Size = UDim2.new(1, -18, 0, ItemHeight)
+                    Row.Button.Position = UDim2.fromOffset(18, 0)
+                elseif Entry.ValueImage then
+                    Row.ColorSwatch.Visible = false
                     Row.Image = Library:ApplyIcon(Row.Image, Entry.ValueImage)
                     Row.Image.Visible = true
                     Row.Button.Size = UDim2.new(1, -18, 0, ItemHeight)
                     Row.Button.Position = UDim2.fromOffset(18, 0)
                 else
+                    Row.ColorSwatch.Visible = false
                     Row.Image.Visible = false
                     Row.Button.Size = UDim2.new(1, 0, 0, ItemHeight)
                     Row.Button.Position = UDim2.fromOffset(0, 0)
@@ -9573,6 +9624,24 @@ do
                 Parent = Container,
             })
 
+            local ColorSwatch = New("Frame", {
+                BackgroundColor3 = Color3.new(1, 1, 1),
+                BorderSizePixel = 0,
+                Position = UDim2.fromOffset(5, 4),
+                Size = UDim2.fromOffset(12, 12),
+                Visible = false,
+                Parent = Container,
+            })
+            New("UICorner", {
+                CornerRadius = UDim.new(0, 3),
+                Parent = ColorSwatch,
+            })
+            New("UIStroke", {
+                Color = "OutlineColor",
+                Transparency = 0.25,
+                Parent = ColorSwatch,
+            })
+
             local Button = New("TextButton", {
                 BackgroundTransparency = 1,
                 Size = UDim2.new(1, 0, 0, ItemHeight),
@@ -9611,6 +9680,7 @@ do
             Row.Container = Container
             Row.Corner = Corner
             Row.Image = Image
+            Row.ColorSwatch = ColorSwatch
             Row.Button = Button
             Row.LeftLine = LeftLine
             Row.RightLine = RightLine
